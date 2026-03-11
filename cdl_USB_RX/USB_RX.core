@@ -1,0 +1,104 @@
+CAPI=2:
+name: "u337mg174:ece337:USB_RX:1.0.0"
+description: ""
+
+filesets:
+    rtl:
+        files:
+            - "source/USB_RX.sv"
+        file_type: systemVerilogSource
+        depend:
+            - "u337mg174:ece337:bit_stuff_detector:1.0.0"
+            - "u337mg174:ece337:decoder:1.0.0"
+            - "u337mg174:ece337:edge_detector:1.0.0"
+            - "u337mg174:ece337:eop_detector:1.0.0"
+            - "u337mg174:ece337:pid_detector:1.0.0"
+            - "u337mg174:ece337:rcu_cdl:1.0.0"
+            - "u337mg174:ece337:shift_register:1.0.0"
+            - "u337mg174:ece337:timer_cdl:1.0.0"
+            - "u337mg174:ece337:sync_high:1.0.0"
+            - "u337mg174:ece337:sync_low:1.0.0"
+
+    synth:
+        depend:
+            - "ece337:tech:AMI_05_LIB"
+            - "u337mg174:ece337:USB_RX_syn"
+
+    tb:
+        files:
+            - "testbench/tb_USB_RX.sv"
+            - "waves/USB_RX.do": { file_type: user }
+            - "waves/USB_RX.gtkw": { file_type: user }
+            # - "data/file.txt": { file_type: user }
+        file_type: systemVerilogSource
+
+    synfiles:
+        depend:
+            - "u337mg174:ece337:synfiles"
+
+targets:
+    default: &default
+        filesets:
+            - rtl
+        toplevel: USB_RX
+
+    sim: &sim
+        <<: *default
+        default_tool: verilator
+        filesets_append:
+            - tb
+        toplevel: tb_USB_RX
+        tools:
+            modelsim:
+                vsim_options:
+                    - -vopt
+                    - -voptargs='+acc'
+                    - -t ps
+                    - -do waves/USB_RX.do
+                    - -onfinish stop
+                    - -do "set PrefSource(OpenOnFinish) 0 ; set PrefMain(LinePrefix) \"\" ; set PrefMain(colorizeTranscript) 1"
+                    - -coverage
+                vlog_options:
+                    - +cover
+            verilator:
+                verilator_options:
+                    - --cc
+                    - --trace
+                    - --main
+                    - --timing
+                    - --coverage
+                make_options:
+                    - -j
+
+    lint:
+        <<: *default
+        default_tool: verilator
+        filesets_append:
+            - tb
+        tools:
+            verilator:
+                mode: lint-only
+                verilator_options:
+                    - --timing
+                    - -Wall
+
+    syn:
+        <<: *default
+        filesets_append:
+            - synfiles
+        default_tool: design_compiler
+        toplevel: USB_RX
+        tools:
+            design_compiler:
+                script_dir: "src/u337mg174_ece337_synfiles_0"
+                dc_script: "synth.tcl"
+                report_dir: "reports"
+                target_library: "/home/ecegrid/a/ece337/summer24-refactor/tech/ami05/osu05_stdcells.db"
+                libs: "/home/ecegrid/a/ece337/summer24-refactor/tech/ami05/osu05_stdcells.db dw_foundation.sldb"
+
+    syn_sim:
+        <<: *sim
+        filesets:
+            - synth
+            - tb
+
